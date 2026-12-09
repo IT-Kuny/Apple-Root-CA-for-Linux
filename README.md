@@ -1,4 +1,4 @@
-# apple-root-ca-linux
+# Apple Root CA for linux
 
 > **Why does every Linux sideloading tool break against `gs.apple.com`?
 > Because Apple's backend TLS chains root at CAs your distro has never
@@ -36,7 +36,7 @@ We hit three of those in one night while setting up a JIT server and
 SideStore install on Linux. Every "fix" guide out there says "install Apple
 certs" and then stops. So: here's the repo.
 
-## The actual cause (not a distro bug)
+## The actual cause (This is not a distro bug!)
 
 - Linux trust stores ship **Mozilla's CA program** — the roots Firefox trusts.
 - `gs.apple.com` serves a chain rooted at **`Apple Root CA`** (then
