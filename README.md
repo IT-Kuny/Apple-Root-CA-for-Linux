@@ -55,14 +55,23 @@ cd apple-root-ca-linux
 sudo ./install.sh
 ```
 
-`install.sh`:
+`install.sh` **ships no certificates** — everything is fetched live and
+verified before anything touches your trust store:
 
-1. Detects your trust mechanism (`update-ca-trust` on Fedora/RHEL/Arch,
-   `update-ca-certificates` on Debian/Ubuntu)
-2. **Refuses** any certificate that isn't a self-signed Apple CA
-   (subject check + Basic Constraints check — belt and suspenders)
-3. Installs the anchors, refreshes trust
-4. Smoke-tests the TLS handshake against `gs.apple.com`
+1. Downloads the certs **directly from www.apple.com**
+   (one exception: `AppleRootCA` G1 is no longer listed on Apple's CA index
+   page, so the script extracts it from the live `gs.apple.com` TLS chain)
+2. Verifies every cert against a **pinned SHA-256 fingerprint** — any
+   mismatch aborts the run before installing *anything*
+3. Re-checks each cert is a self-signed Apple CA (subject + Basic
+   Constraints)
+4. Detects your trust mechanism (`update-ca-trust` on Fedora/RHEL/Arch,
+   `update-ca-certificates` on Debian/Ubuntu) and installs the anchors
+5. Smoke-tests the TLS handshake against `gs.apple.com`
+
+If Apple rotates a root someday, the pin fails loudly and you get to
+decide whether to trust the new one — instead of silently trusting
+whatever the network serves.
 
 Then this is what you want to see:
 
@@ -88,9 +97,22 @@ sudo ./uninstall.sh
 | `AppleRootCA-G2`, `-G3` | Apple's current root generations |
 | `AppleWWDRCAG2`–`G6` | Worldwide Developer Relations (provisioning / signing) |
 
-Nothing private, nothing generated. The G1 PEM is byte-identical to the
-root served live by `gs.apple.com` — cross-verified against Apple's own
-publication before it was ever trusted anywhere.
+Nothing private, nothing generated, **nothing vendored** — the repo is
+four files, and every certificate arrives at runtime from Apple, pinned
+by fingerprint:
+
+```
+AppleRootCA      B0:B1:73:0E:CB:C7:FF:45:…:F0:24   (from live gs.apple.com chain)
+AppleRootCA-G2   C2:B9:B0:42:DD:57:83:0E:…:44:A0:50
+AppleRootCA-G3   63:34:3A:BF:B8:9A:6A:03:…:53:E9:17:9
+AppleWWDRCAG2    9E:D4:B3:B8:8C:6A:33:9C:…:8AC9:4C
+AppleWWDRCAG3–G6 (fingerprint-pinned, from apple.com/certificateauthority)
+```
+
+## Tested
+
+Developed and function-tested on Fedora 43 and Debian 13 (live fetch,
+pin check, install, smoke test, and clean removal via `uninstall.sh`).
 
 ## Honest security disclosure
 
